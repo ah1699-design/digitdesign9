@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>抽卡特訓班 (四階段完整版)</title>
+
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        body {
+            font-family: '微軟正黑體', sans-serif; 
+            background-color: #1a1a2e; 
+            color: #ecf0f1; display: flex; justify-content: center;
+            align-items: center; height: 100vh; margin: 0; overflow: hidden;
+            transition: background-color 0.5s ease; 
+        }
+        body.rescue-mode { background-color: #4a1010; }
+
+        .container {
+            background-color: #2c3e50; width: 90%; max-width: 650px;
+            padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            text-align: center; max-height: 90vh; overflow-y: auto; position: relative;
+        }
+        h1 { color: #f1c40f; margin-bottom: 5px; }
+        .subtitle { color: #95a5a6; margin-bottom: 20px; font-size: 14px; }
+        
+        #student-setup { display: block; }
+        #game-area { display: none; }
+        #result-area { display: none; }
+
+        .warning-box {
+            background-color: #c0392b; color: white; padding: 12px; 
+            border-radius: 8px; margin-bottom: 20px; font-weight: bold;
+            font-size: 15px; line-height: 1.4; border: 2px solid #e74c3c;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        input[type="text"] {
+            width: 80%; padding: 15px; font-size: 18px; border-radius: 8px; 
+            border: 2px solid #3498db; background: #1a1a2e; color: white; 
+            text-align: center; margin-bottom: 20px;
+        }
+
+        /* 卡包選擇器 UI */
+        .pack-selector-container {
+            margin: 20px 0; padding: 15px; background: #16213e; border-radius: 10px;
+        }
+        .pack-selector-title { font-size: 16px; color: #f39c12; margin-bottom: 10px; font-weight: bold; }
+        .pack-grid {
+            display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+        }
+        .pack-option {
+            background: #2c3e50; border: 2px solid #34495e; border-radius: 8px;
+            padding: 10px 15px; cursor: pointer; transition: 0.3s;
+            font-size: 16px; font-weight: bold; color: #cbd5e1; flex: 1; min-width: 120px;
+        }
+        .pack-option:hover { background: #34495e; }
+        .pack-option.active {
+            background: #2980b9; border-color: #3498db; color: #fff;
+            box-shadow: 0 0 15px rgba(52, 152, 219, 0.6); transform: scale(1.05);
+        }
+
+        .status-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #16213e; padding: 10px 20px; border-radius: 10px; margin-bottom: 20px;
+        }
+        .hp-bar { font-size: 18px; color: #e74c3c; text-align: left; display: flex; align-items: center; gap: 10px;}
+        .streak-badge { background: #d35400; color: white; padding: 3px 8px; border-radius: 5px; font-size: 14px; font-weight: bold; }
+        .inventory { font-size: 14px; color: #f1c40f; text-align: right; font-weight: bold;}
+        
+        .tag {
+            display: inline-block; background: #e74c3c; color: white;
+            padding: 5px 10px; border-radius: 5px; font-size: 14px; margin-bottom: 15px; font-weight: bold;
+        }
+        .question-text { font-size: 22px; line-height: 1.5; margin-bottom: 30px; }
+
+        .btn {
+            display: block; width: 100%; padding: 15px; margin-bottom: 15px;
+            font-size: 18px; cursor: pointer; border: none; border-radius: 8px;
+            background-color: #34495e; color: white; font-weight: bold; transition: 0.2s; box-shadow: 0 4px #2c3e50;
+        }
+        .btn:hover { background-color: #3498db; }
+        .btn:active { transform: translateY(4px); box-shadow: none; }
+        .btn-start { background-color: #27ae60; box-shadow: 0 4px #1e8449; margin-top: 10px; }
+        .btn-collection { background-color: #8e44ad; box-shadow: 0 4px #732d91; }
+
+        #log-report { text-align: left; background: #1a1a2e; padding: 15px; border-radius: 8px; color: #f39c12; font-size: 16px; margin-bottom: 20px; max-height: 200px; overflow-y: auto;}
+        
+        #correct-splash {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 80px; font-weight: bold; color: #2ecc71; text-shadow: 0 0 30px rgba(46, 204, 113, 0.8);
+            opacity: 0; pointer-events: none; transition: 0.3s; z-index: 150;
+        }
+        #correct-splash.show { opacity: 1; transform: translate(-50%, -60%) scale(1.2); }
+
+        #gacha-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); display: none; justify-content: center;
+            align-items: center; flex-direction: column; z-index: 200;
+        }
+        .gacha-card {
+            width: 250px; height: 350px; border-radius: 15px; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            font-size: 24px; font-weight: bold; color: white; text-align: center; padding: 20px; box-sizing: border-box; transform: scale(0);
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); text-shadow: 2px 2px 4px rgba(0,0,0,0.5); position: relative; overflow: hidden;
+        }
+        .card-SP { background: linear-gradient(135deg, #ff00cc, #3333ff); box-shadow: 0 0 50px #ff00cc; border: 3px solid #fff; }
+        .card-UR { background: linear-gradient(135deg, #FFD700, #FF8C00); box-shadow: 0 0 40px #FFD700; border: 3px solid #fff; }
+        .card-SSR { background: linear-gradient(135deg, #ff007f, #7f00ff); box-shadow: 0 0 30px #ff007f; border: 2px solid #fff; }
+        .card-SR { background: linear-gradient(135deg, #00d2ff, #3a7bd5); box-shadow: 0 0 15px #00d2ff; }
+        .card-R { background: linear-gradient(135deg, #7f8c8d, #2c3e50); }
+        .card-N { background: linear-gradient(135deg, #bdc3c7, #7f8c8d); color: #2c3e50; border: 1px solid #95a5a6; }
+        
+        .gacha-title { color: white; font-size: 24px; margin-bottom: 20px; letter-spacing: 2px;}
+        .gacha-btn { margin-top: 30px; padding: 15px 40px; font-size: 20px; font-weight: bold; background: #e74c3c; color: white; border: none; border-radius: 8px; cursor: pointer; box-shadow: 0 4px #c0392b; transition: 0.2s;}
+        .gacha-btn-collect { background: #3498db; box-shadow: 0 4px #2980b9; }
+
+        #collection-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95);
+            display: none; justify-content: flex-start; align-items: center; flex-direction: column; z-index: 300; padding-top: 30px; overflow-y: auto;
+        }
+        .collection-header { color: #f1c40f; font-size: 28px; margin-bottom: 10px; text-shadow: 0 0 10px #f39c12; }
+        
+        .pack-section-title { width: 90%; max-width: 800px; text-align: left; font-size: 20px; color: #34db98; margin: 20px 0 10px 0; border-bottom: 2px solid #2c3e50; padding-bottom: 5px; }
+        
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; width: 90%; max-width: 800px; padding-bottom: 20px;}
+        .mini-card { background: #2c3e50; border-radius: 10px; padding: 10px; text-align: center; border: 2px solid #34495e; position: relative; }
+        .mini-card img { width: 100%; border-radius: 5px; margin-bottom: 10px; aspect-ratio: 1/1; object-fit: cover; }
+        .mini-card .name { font-size: 14px; font-weight: bold; color: white; line-height: 1.2;}
+        .mini-card .count { position: absolute; top: -10px; right: -10px; background: #e74c3c; color: white; border-radius: 50%; width: 30px; height: 30px; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 14px; border: 2px solid #fff; z-index: 10; }
+        
+        .mini-card.unowned { border-color: #555; background: #1a252f; }
+        .mini-card.unowned img { filter: grayscale(100%) brightness(0.4); opacity: 0.6; }
+        .mini-card.unowned .name { color: #7f8c8d; }
+        
+        .btn-synth { margin-top: 8px; padding: 6px 0; font-size: 13px; background: #e67e22; color: white; border: none; border-radius: 5px; cursor: pointer; width: 100%; font-weight: bold; animation: pulse 1.5s infinite; }
+        .btn-synth:hover { background: #d35400; }
+        .btn-synth-sr { background: #9b59b6; box-shadow: 0 0 10px #9b59b6; animation: pulse-sr 1.2s infinite; }
+        .btn-synth-sr:hover { background: #8e44ad; }
+        
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(230, 126, 34, 0.7); } 70% { box-shadow: 0 0 0 8px rgba(230, 126, 34, 0); } 100% { box-shadow: 0 0 0 0 rgba(230, 126, 34, 0); } }
+        @keyframes pulse-sr { 0% { box-shadow: 0 0 0 0 rgba(155, 89, 182, 0.8); } 70% { box-shadow: 0 0 0 10px rgba(155, 89, 182, 0); } 100% { box-shadow: 0 0 0 0 rgba(155, 89, 182, 0); } }
+        
+        .close-btn { margin-top: 20px; padding: 10px 30px; font-size: 18px; background: #95a5a6; color: white; border: none; border-radius: 8px; cursor: pointer; margin-bottom: 50px;}
+    </style>
+</head>
+<body>
+
+    <div id="correct-splash">⭕ 正確！</div>
+
+    <div id="gacha-overlay">
+        <div class="gacha-title" id="gacha-title">✨ 連擊達成！獲得抽卡機會！ ✨</div>
+        <button class="gacha-btn" id="pre-draw-btn" onclick="executeDraw()">👉 點擊抽卡 👈</button>
+        <div class="gacha-card" id="revealed-card" style="display:none;">
+            <img id="card-image" src="" style="width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; margin-bottom: 15px; display: none;">
+            <div id="card-name" style="font-size: 20px; line-height: 1.2;">卡片名稱</div>
+        </div>
+        <button class="gacha-btn gacha-btn-collect" id="post-draw-btn" onclick="closeGacha()" style="display:none;">收下神卡並繼續</button>
+    </div>
+
+    <div id="collection-modal">
+        <div class="collection-header" id="collection-title">🏆 專屬集卡冊</div>
+        <div id="collection-content" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+        </div>
+        <button class="close-btn" onclick="closeCollection()">返回首頁</button>
+    </div>
+
+    <div class="container">
+        <div id="student-setup">
+            <h1>🎒 數位邏輯設計大挑戰：抽卡特訓班！</h1>
+            <div class="subtitle">連續答對 2 題即可抽卡！(滿5張特定卡可覺醒神卡)</div>
+            
+            <div class="warning-box">
+                ⚠️ 注意：請先輸入姓名並點擊【☁️ 1. 載入雲端圖鑑存檔】，再開始挑戰！否則辛苦抽到的卡片紀錄會被洗掉喔！
+            </div>
+
+            <input type="text" id="student-name" placeholder="請輸入 班級+座號+姓名">
+            
+            <div class="pack-selector-container">
+                <div class="pack-selector-title">👇 請選擇本次測驗的專屬抽卡包 👇</div>
+                <div class="pack-grid" id="pack-selector"></div>
+            </div>
+            
+            <button class="btn" id="btn-sync" style="background-color: #2980b9; box-shadow: 0 4px #1c5980;" onclick="syncCloudData()">☁️ 1. 載入雲端圖鑑存檔</button>
+            <button class="btn btn-start" onclick="startGame()">▶️ 2. 開始大挑戰</button>
+            <button class="btn btn-collection" onclick="openCollection()">📖 查看我的圖鑑進度</button>
+        </div>
+
+        <div id="game-area">
+            <div class="status-bar">
+                <div class="hp-bar" id="hp-display">
+                    <span id="hearts">❤️❤️❤️</span>
+                    <span class="streak-badge" id="streak-display">🔥 連擊: 0 / 2</span>
+                </div>
+                <div class="inventory" id="inventory-display">🎒 本局卡簿: 空</div>
+            </div>
+            <div class="tag" id="q-tag">標籤</div>
+            <div class="question-text" id="q-text">題目載入中...</div>
+            <div id="options-area"></div>
+        </div>
+
+        <div id="result-area">
+            <h1>測驗完成！🎉</h1>
+            <p>戰利品已自動存入集卡冊，診斷報告已傳送給老師。</p>
+            <div id="log-report"></div>
+            <button class="btn btn-collection" style="margin-top:20px;" onclick="location.reload()">返回首頁查看集卡冊</button>
+        </div>
+    </div>
+
+    <script>
+        // === 音效引擎 ===
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+        function initAudio() { 
+            if (!audioCtx) audioCtx = new AudioContext(); 
+            if (audioCtx.state === 'suspended') audioCtx.resume(); 
+        }
+        function playSound(type) {
+            initAudio();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            
+            if (type === 'correct') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(800, now); osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
+                gain.gain.setValueAtTime(0.3, now); osc.start(now); osc.stop(now + 0.15);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now); osc.frequency.exponentialRampToValueAtTime(80, now + 0.3);
+                gain.gain.setValueAtTime(0.3, now); osc.start(now); osc.stop(now + 0.3);
+            } else if (type === 'draw') {
+                osc.type = 'square'; osc.frequency.setValueAtTime(400, now); osc.frequency.linearRampToValueAtTime(800, now + 0.5);
+                gain.gain.setValueAtTime(0.2, now); osc.start(now); osc.stop(now + 0.5);
+            } else if (type === 'synth') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(300, now); 
+                osc.frequency.linearRampToValueAtTime(600, now + 0.3);
+                osc.frequency.linearRampToValueAtTime(1200, now + 0.6);
+                gain.gain.setValueAtTime(0.4, now); osc.start(now); osc.stop(now + 0.7);
+            }
+        }
+// ==========================================
+// 📦 系統擴充：馬刺隊 25-26 賽季特訓卡包 (修正版)
+// ==========================================
+const cardPacks = {
+    "phase1": {
+    name: "🏀 馬刺隊 25-26 賽季特訓包",
+    cards: [
+        // --- SP 卡 (0.1) ---
+        { id: "sp_logo", name: "【SP】聖安東尼奧馬刺隊徽", rarity: "SP", chance: 0.1, image: "images/spurs_logo.jpg", pblTask: "【實作挑戰】向老師口頭解釋『正邏輯』與『負邏輯』定義差異，即可解鎖！", unlockCode: "9999" },
+
+        // --- UR 卡 (0.5 * 4 = 2.0) ---
+        { id: "ur_wemby", name: "【UR】外星人・Wembanyama (動態特效版)", rarity: "UR", chance: 0.5, image: "images/ur_wemby.jpg" },
+        { id: "ur_duncan", name: "【UR】石佛・Tim Duncan (傳奇全圖版)", rarity: "UR", chance: 0.5, image: "images/ur_duncan.jpg" },
+        { id: "ur_parker", name: "【UR】法國小跑車・Tony Parker (閃卡特效版)", rarity: "UR", chance: 0.5, image: "images/ur_parker.jpg" },
+        { id: "ur_ginobili", name: "【UR】妖刀・Manu Ginobili (絕殺異色版)", rarity: "UR", chance: 0.5, image: "images/ur_manu.jpg" },
+
+        // --- SSR 卡 (1.6 * 4 = 6.4) ---
+        { id: "ssr_wemby", name: "【SSR】新世代巨塔・Victor Wembanyama", rarity: "SSR", chance: 1.6, image: "images/ssr_wemby.jpg" },
+        { id: "ssr_fox", name: "【SSR】閃電控衛・De'Aaron Fox", rarity: "SSR", chance: 1.6, image: "images/ssr_fox.jpg" },
+        { id: "ssr_vassell", name: "【SSR】得分箭頭・Devin Vassell", rarity: "SSR", chance: 1.6, image: "images/ssr_vassell.jpg" },
+        { id: "ssr_duncan", name: "【SSR】聖安東尼奧基石・Tim Duncan", rarity: "SSR", chance: 1.6, image: "images/ssr_duncan.jpg" },
+
+        // --- SR 卡 (4.5 * 4 = 18.0) ---
+        { id: "sr_castle", name: "【SR】潛力新秀・Stephon Castle", rarity: "SR", chance: 4.5, image: "images/sr_castle.jpg" },
+        { id: "sr_johnson", name: "【SR】野獸派・Keldon Johnson", rarity: "SR", chance: 4.5, image: "images/sr_kj.jpg" },
+        { id: "sr_sochan", name: "【SR】活力側翼・Jeremy Sochan", rarity: "SR", chance: 4.5, image: "images/sr_sochan.jpg" },
+        { id: "sr_barnes", name: "【SR】冠軍經驗・Harrison Barnes", rarity: "SR", chance: 4.5, image: "images/sr_barnes.jpg" },
+
+        // --- R 卡 (8.375 * 4 = 33.5) ---
+        { id: "r_jones", name: "【R】穩健指揮官・Tre Jones", rarity: "R", chance: 8.375, image: "images/r_jones.jpg" },
+        { id: "r_harper", name: "【R】極速控衛・Dylan Harper", rarity: "R", chance: 8.375, image: "images/r_harper.jpg" },
+        { id: "r_champagnie", name: "【R】外線槍手・Julian Champagnie", rarity: "R", chance: 8.375, image: "images/r_champagnie.jpg" },
+        { id: "r_collins", name: "【R】禁區硬漢・Zach Collins", rarity: "R", chance: 8.375, image: "images/r_collins.jpg" },
+
+        // --- N 卡 (8.0 * 5 = 40.0) ---
+        { id: "n_bryant", name: "【N】機動前鋒・Carter Bryant", rarity: "N", chance: 8.0, image: "images/n_bryant.jpg", synthTarget: "sp_logo" },
+        { id: "n_olynyk", name: "【N】智慧長人・Kelly Olynyk", rarity: "N", chance: 8.0, image: "images/n_olynyk.jpg", synthTarget: "sp_logo" },
+        { id: "n_kornet", name: "【N】防守掩護・Luke Kornet", rarity: "N", chance: 8.0, image: "images/n_kornet.jpg", synthTarget: "sp_logo" },
+        { id: "n_wesley", name: "【N】潛力後衛・Blake Wesley", rarity: "N", chance: 8.0, image: "images/n_wesley.jpg", synthTarget: "sp_logo" },
+        { id: "n_ingram", name: "【N】全能前鋒・Harrison Ingram", rarity: "N", chance: 8.0, image: "images/n_ingram.jpg", synthTarget: "sp_logo" },
+
+        // 🤖 特殊成就獎勵卡 (不計入機率池)
+        { id: "p1_ai", name: "【AI】Gemini 戰術教練卡", rarity: "AI", chance: 0, image: "images/ai_coach.jpg" },
+        { id: "p1_god", name: "【頂級神人】馬刺王朝・傳奇認證", rarity: "GOD", chance: 0, image: "images/god_mode.jpg" }
+    ]
+},
+            "phase2": {
+	name: "🗽 尼克隊 25-26 賽季特訓包",
+    cards: [
+        // --- SP 卡 (隊徽) ---
+        { id: "sp_knicks", name: "【SP】紐約尼克隊徽", rarity: "SP", chance: 0.1, image: "images2/knicks_logo.jpg", pblTask: "【實作挑戰】向老師解釋為什麼NAND閘、NOR閘被稱為萬用閘即可解鎖！", unlockCode: "8888" },
+
+        // --- UR 卡 (傳奇名將 + 當家球星) ---
+        { id: "ur_lin", name: "【UR】林來瘋・Jeremy Lin", rarity: "UR", chance: 0.5, image: "images2/ur_lin.jpg" },
+        { id: "ur_ewing", name: "【UR】紐約之王・Patrick Ewing", rarity: "UR", chance: 0.5, image: "images2/ur_ewing.jpg" },
+        { id: "ur_melo", name: "【UR】進攻萬花筒・Carmelo Anthony", rarity: "UR", chance: 0.5, image: "images2/ur_melo.jpg" },
+        { id: "ur_brunson", name: "【UR】紐約救世主・Jalen Brunson", rarity: "UR", chance: 0.5, image: "images2/ur_brunson.jpg" },
+
+        // --- SSR 卡 (全明星與先發主力) ---
+        { id: "ssr_towns", name: "【SSR】禁區高塔・Karl-Anthony Towns", rarity: "SSR", chance: 1.6, image: "images2/ssr_towns.jpg" },
+        { id: "ssr_bridges", name: "【SSR】鐵人側翼・Mikal Bridges", rarity: "SSR", chance: 1.6, image: "images2/ssr_bridges.jpg" },
+        { id: "ssr_anunoby", name: "【SSR】禁區守護神・OG Anunoby", rarity: "SSR", chance: 1.6, image: "images2/ssr_anunoby.jpg" },
+        { id: "ssr_hart", name: "【SSR】能量坦克・Josh Hart", rarity: "SSR", chance: 1.6, image: "images2/ssr_hart.jpg" },
+
+        // --- SR 卡 (核心輪替) ---
+        { id: "sr_clarkson", name: "【SR】板凳暴徒・Jordan Clarkson", rarity: "SR", chance: 4.5, image: "images2/sr_clarkson.jpg" },
+        { id: "sr_robinson", name: "【SR】空接特技師・Mitchell Robinson", rarity: "SR", chance: 4.5, image: "images2/sr_robinson.jpg" },
+        { id: "sr_alvarado", name: "【SR】搶斷神偷・Jose Alvarado", rarity: "SR", chance: 4.5, image: "images2/sr_alvarado.jpg" },
+        { id: "sr_mcbride", name: "【SR】防守工兵・Miles McBride", rarity: "SR", chance: 4.5, image: "images2/sr_mcbride.jpg" },
+
+        // --- R 卡 (主要輪替) ---
+        { id: "r_sochan", name: "【R】活力側翼・Jeremy Sochan", rarity: "R", chance: 9.0, image: "images2/r_sochan.jpg" },
+        { id: "r_kolek", name: "【R】冷靜大腦・Tyler Kolek", rarity: "R", chance: 9.0, image: "images2/r_kolek.jpg" },
+        { id: "r_shamet", name: "【R】冷箭神射・Landry Shamet", rarity: "R", chance: 9.0, image: "images2/r_shamet.jpg" },
+        { id: "r_hukporti", name: "【R】禁區硬漢・Ariel Hukporti", rarity: "R", chance: 9.0, image: "images2/r_hukporti.jpg" },
+
+        // --- N 卡 (板凳與雙向 - 合成素材) ---
+        { id: "n_dadiet", name: "【N】法式新星・Pacôme Dadiet", rarity: "N", chance: 9.5, image: "images2/n_dadiet.jpg", synthTarget: "sp_knicks" },
+        { id: "n_mccullar", name: "【N】全能多面手・Kevin McCullar Jr.", rarity: "N", chance: 9.5, image: "images2/n_mccullar.jpg", synthTarget: "sp_knicks" },
+        { id: "n_jemison", name: "【N】禁區苦力・Trey Jemison", rarity: "N", chance: 9.5, image: "images2/n_jemison.jpg", synthTarget: "sp_knicks" },
+        { id: "n_jones", name: "【N】強力前鋒・Dillon Jones", rarity: "N", chance: 9.5, image: "images2/n_jones.jpg", synthTarget: "sp_knicks" },
+        { id: "n_diawara", name: "【N】潛力鋒線・Mohamed Diawara", rarity: "N", chance: 9.5, image: "images2/n_diawara.jpg", synthTarget: "sp_knicks" },
+                    // 🤖 特殊成就獎勵卡 (不計入機率池)
+            { id: "p2_ai", name: "【AI】Gemini 戰術教練卡", rarity: "AI", chance: 0, image: "images2/ai_coach.jpg" },
+            { id: "p2_god", name: "【頂級神人】王者尼克・登頂加冕", rarity: "GOD", chance: 0, image: "images2/god_mode.jpg" }
+    ]
+}
+};
+const quizData = {
+    // === SSOP 邏輯轉換特訓 (1-20，公式已更新) ===
+    "q1": {
+        tag: "SSOP入門：定義理解",
+        text: "在邏輯設計中，什麼是 SOP 的全名？",
+        options: [
+            { text: "積之和 (Sum of Products)", next: "q2", isCorrect: true },
+            { text: "和之積 (Product of Sums)", next: "q1_help", log: "Q1錯：那是 POS" },
+            { text: "異或運算 (XOR)", next: "q1_help", log: "Q1錯" },
+            { text: "與非運算 (NAND)", next: "q1_help", log: "Q1錯" }
+        ]
+    },
+    "q1_help": {
+        tag: "救援：名稱定義",
+        text: "【提示】SOP 代表 Sum of Products，也就是「先做積 (AND)，再做和 (OR)」。",
+        aiPrompt: "解釋邏輯代數中 SOP 名稱的由來與含義。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "積之和", next: "q1", isCorrect: true },
+            { text: "其他", next: "q1_help", log: "救援失敗" }
+        ]
+    },
+    "q2": {
+        tag: "SSOP觀念：變數表示",
+        text: "在 SOP 形式中，若變數 A 的值為 0，通常以什麼形式表示？",
+        options: [
+            { text: "$\\bar{A}$", next: "q3", isCorrect: true },
+            { text: "$A$", next: "q2_help", log: "Q2錯：0 對應變數的反向" },
+            { text: "$1$", next: "q2_help", log: "Q2錯" },
+            { text: "$0$", next: "q2_help", log: "Q2錯" }
+        ]
+    },
+    "q2_help": {
+        tag: "救援：反向邏輯",
+        text: "【提示】SOP 規則：值為 1 寫原變數，值為 0 寫反變數 (加槓)。",
+        aiPrompt: "說明在邏輯布林代數中，變數值 0 與 1 對應的寫法。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "$\\bar{A}$", next: "q2", isCorrect: true },
+            { text: "其他", next: "q2_help", log: "救援失敗" }
+        ]
+    },
+    "q3": {
+        tag: "SSOP轉換：積項構造",
+        text: "若輸入條件為 $A=0, B=1, C=1$，請寫出其積項 (Product Term)：",
+        options: [
+            { text: "$\\bar{A}BC$", next: "q4", isCorrect: true },
+            { text: "$ABC$", next: "q3_help", log: "Q3錯：A=0 需取反向" },
+            { text: "$\\bar{A}\\bar{B}C$", next: "q3_help", log: "Q3錯：B,C皆為1，不需反向" },
+            { text: "$AB\\bar{C}$", next: "q3_help", log: "Q3錯" }
+        ]
+    },
+    "q3_help": {
+        tag: "救援：積項構造",
+        text: "【提示】$A=0 \\rightarrow \\bar{A}$, $B=1 \\rightarrow B$, $C=1 \\rightarrow C$。乘起來即為 $\\bar{A}BC$。",
+        aiPrompt: "練習如何根據真值表狀態寫出積項。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "$\\bar{A}BC$", next: "q3", isCorrect: true },
+            { text: "其他", next: "q3_help", log: "救援失敗" }
+        ]
+    },
+    "q4": {
+        tag: "SSOP運算：邏輯連接",
+        text: "在 SSOP 式子中，多個積項之間是用什麼邏輯運算連接的？",
+        options: [
+            { text: "OR (+)", next: "q5", isCorrect: true },
+            { text: "AND (·)", next: "q4_help", log: "Q4錯：積項內部才是 AND" },
+            { text: "NOT", next: "q4_help", log: "Q4錯" },
+            { text: "XOR", next: "q4_help", log: "Q4錯" }
+        ]
+    },
+    "q4_help": {
+        tag: "救援：邏輯符號",
+        text: "【提示】SOP 是 Sum (OR) of Products (AND)。最後步驟是「和」，即 OR 運算。",
+        aiPrompt: "比較邏輯運算 AND 與 OR 在 SOP 式中的角色。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "OR (+)", next: "q4", isCorrect: true },
+            { text: "其他", next: "q4_help", log: "救援失敗" }
+        ]
+    },
+    "q5": {
+        tag: "SSOP轉換：函數寫法",
+        text: "若真值表中兩列輸出 F=1，分別為 $(0,1,1)$ 與 $(1,0,1)$，寫成 SSOP 為？",
+        options: [
+            { text: "$\\bar{A}BC + A\\bar{B}C$", next: "q6", isCorrect: true },
+            { text: "$\\bar{A}BC \\cdot A\\bar{B}C$", next: "q5_help", log: "Q5錯：項與項之間是用加法" },
+            { text: "$ABC + \\bar{A}\\bar{B}\\bar{C}$", next: "q5_help", log: "Q5錯" },
+            { text: "$A + B + C$", next: "q5_help", log: "Q5錯" }
+        ]
+    },
+    "q5_help": {
+        tag: "救援：合成函數",
+        text: "【提示】將兩列的積項分別算出後，用 + 號相加即可。",
+        aiPrompt: "解釋如何將真值表的多個 1 轉為 SSOP 函數。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "$\\bar{A}BC + A\\bar{B}C$", next: "q5", isCorrect: true },
+            { text: "其他", next: "q5_help", log: "救援失敗" }
+        ]
+    },
+    "q6": {
+        tag: "布林代數：基礎定律",
+        text: "布林代數中，補數定律 $A + \\bar{A}$ 的值為何？",
+        options: [
+            { text: "$1$", next: "q7", isCorrect: true },
+            { text: "$A$", next: "q6_help", log: "Q6錯：$A$ 或 $\\bar{A}$ 必有一為 1" },
+            { text: "$0$", next: "q6_help", log: "Q6錯" },
+            { text: "$\\bar{A}$", next: "q6_help", log: "Q6錯" }
+        ]
+    },
+    "q6_help": {
+        tag: "救援：補數定律",
+        text: "【提示】因為 $A$ 和 $\\bar{A}$ 互為反相，兩者相加必定包含 1。",
+        aiPrompt: "解釋為何 $A+\\bar{A}=1$。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "$1$", next: "q6", isCorrect: true },
+            { text: "其他", next: "q6_help", log: "救援失敗" }
+        ]
+    },
+    "q7": {
+        tag: "布林代數：提取公因數",
+        text: "函數 $\\bar{A}BC + ABC$ 可以提取什麼公因數？",
+        options: [
+            { text: "$BC$", next: "q8", isCorrect: true },
+            { text: "$A$", next: "q7_help", log: "Q7錯：$BC$ 才是兩項共有的" },
+            { text: "$\\bar{A}$", next: "q7_help", log: "Q7錯" },
+            { text: "$AB$", next: "q7_help", log: "Q7錯" }
+        ]
+    },
+    "q7_help": {
+        tag: "救援：提取公因數",
+        text: "【提示】觀察兩項，都有 $B$ 和 $C$，提出 $BC$ 後，括號內剩下 $(\\bar{A} + A)$。",
+        aiPrompt: "練習布林代數的因式分解。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "$BC$", next: "q7", isCorrect: true },
+            { text: "其他", next: "q7_help", log: "救援失敗" }
+        ]
+    },
+    "q8": {
+        tag: "SSOP簡化：合併",
+        text: "化簡函數 $F = BC(\\bar{A} + A)$，結果為？",
+        options: [
+            { text: "$BC$", next: "q9", isCorrect: true },
+            { text: "$ABC$", next: "q8_help", log: "Q8錯：$(\\bar{A}+A)=1$" },
+            { text: "$\\bar{A}BC$", next: "q8_help", log: "Q8錯" },
+            { text: "$1$", next: "q8_help", log: "Q8錯" }
+        ]
+    },
+    "q8_help": {
+        tag: "救援：化簡練習",
+        text: "【提示】因為 $\\bar{A}+A=1$，故 $BC \\cdot 1 = BC$。",
+        aiPrompt: "示範如何代入補數定律簡化函數。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "$BC$", next: "q8", isCorrect: true },
+            { text: "其他", next: "q8_help", log: "救援失敗" }
+        ]
+    },
+    "q9": {
+        tag: "SSOP概念：標準形式定義",
+        text: "什麼是「標準」積項 (Standard Product Term)？",
+        options: [
+            { text: "包含所有變數的積項", next: "q10", isCorrect: true },
+            { text: "只有一個變數的積項", next: "q9_help", log: "Q9錯" },
+            { text: "隨便幾個變數都可以", next: "q9_help", log: "Q9錯" },
+            { text: "只要有 A 即可", next: "q9_help", log: "Q9錯" }
+        ]
+    },
+    "q9_help": {
+        tag: "救援：標準形式",
+        text: "【提示】標準 SOP (Standard SOP) 要求每個積項都必須出現輸入端的所有變數。",
+        aiPrompt: "說明標準型 SOP 的組成規則。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "包含所有變數的積項", next: "q9", isCorrect: true },
+            { text: "其他", next: "q9_help", log: "救援失敗" }
+        ]
+    },
+    "q10": {
+        tag: "SSOP轉換：補位技巧",
+        text: "若函數為 $\\bar{A}B$，要補上變數 $C$ 成為標準積項，應乘以什麼？",
+        options: [
+            { text: "$(C + \\bar{C})$", next: "q11", isCorrect: true },
+            { text: "$C \\cdot \\bar{C}$", next: "q10_help", log: "Q10錯：$C \\cdot \\bar{C}$ 為 0" },
+            { text: "$C$", next: "q10_help", log: "Q10錯" },
+            { text: "$1 + C$", next: "q10_help", log: "Q10錯" }
+        ]
+    },
+    "q10_help": {
+        tag: "救援：補位技巧",
+        text: "【提示】要補上 $C$，必須乘以 $(C + \\bar{C})$，因為這項等於 1，不改變原式。",
+        aiPrompt: "解釋為什麼補變數時要乘以 $(X + \\bar{X})$。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "$(C + \\bar{C})$", next: "q10", isCorrect: true },
+            { text: "其他", next: "q10_help", log: "救援失敗" }
+        ]
+    },
+    "q11": {
+        tag: "SSOP轉換：展開練習",
+        text: "展開 $\\bar{A}B(C + \\bar{C})$ 的結果為？",
+        options: [
+            { text: "$\\bar{A}BC + \\bar{A}B\\bar{C}$", next: "q12", isCorrect: true },
+            { text: "$\\bar{A}B + C\\bar{C}$", next: "q11_help", log: "Q11錯：分配律展開" },
+            { text: "$\\bar{A}B\\bar{C}$", next: "q11_help", log: "Q11錯" },
+            { text: "$ABC$", next: "q11_help", log: "Q11錯" }
+        ]
+    },
+    "q11_help": {
+        tag: "救援：分配律",
+        text: "【提示】分配律：$X(Y+Z) = XY + XZ$。將 $\\bar{A}B$ 分別乘入 $C$ 和 $\\bar{C}$。",
+        aiPrompt: "練習使用分配律展開積項。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "$\\bar{A}BC + \\bar{A}B\\bar{C}$", next: "q11", isCorrect: true },
+            { text: "其他", next: "q11_help", log: "救援失敗" }
+        ]
+    },
+    "q12": {
+        tag: "SSOP觀念：檢查標準",
+        text: "在函數 $\\bar{A}BC + \\bar{A}B\\bar{C}$ 中，每一項是否都包含 $A, B, C$ 三個變數？",
+        options: [
+            { text: "是", next: "q13", isCorrect: true },
+            { text: "否", next: "q12_help", log: "Q12錯：已經補齊了" },
+            { text: "只有第一項包含", next: "q12_help", log: "Q12錯" },
+            { text: "只有第二項包含", next: "q12_help", log: "Q12錯" }
+        ]
+    },
+    "q12_help": {
+        tag: "救援：標準型判定",
+        text: "【提示】兩個積項都有 A, B, C，這就是標準 SOP。",
+        aiPrompt: "確認學生能分辨標準積項。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "是", next: "q12", isCorrect: true },
+            { text: "其他", next: "q12_help", log: "救援失敗" }
+        ]
+    },
+    "q13": {
+        tag: "SSOP轉換：回推真值",
+        text: "積項 $\\bar{A}BC$ 對應的輸入組合 $(A, B, C)$ 為何？",
+        options: [
+            { text: "$(0, 1, 1)$", next: "q14", isCorrect: true },
+            { text: "$(1, 0, 0)$", next: "q13_help", log: "Q13錯：$\\bar{A}=0, B=1, C=1$" },
+            { text: "$(0, 0, 0)$", next: "q13_help", log: "Q13錯" },
+            { text: "$(1, 1, 1)$", next: "q13_help", log: "Q13錯" }
+        ]
+    },
+    "q13_help": {
+        tag: "救援：逆向查表",
+        text: "【提示】$\\bar{A}=0$ 意味著 $A=0$。依此類推得 $0,1,1$。",
+        aiPrompt: "練習從布林代數式回推輸入值。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "$(0, 1, 1)$", next: "q13", isCorrect: true },
+            { text: "其他", next: "q13_help", log: "救援失敗" }
+        ]
+    },
+    "q14": {
+        tag: "SSOP概念：真值表規模",
+        text: "若邏輯函數有 3 個變數，則真值表總共有幾列？",
+        options: [
+            { text: "$2^3 = 8$", next: "q15", isCorrect: true },
+            { text: "$2^2 = 4$", next: "q14_help", log: "Q14錯：$2^{變數個數}$" },
+            { text: "$3^2 = 9$", next: "q14_help", log: "Q14錯" },
+            { text: "$6$", next: "q14_help", log: "Q14錯" }
+        ]
+    },
+    "q14_help": {
+        tag: "救援：列數公式",
+        text: "【提示】真值表列數公式為 $2^n$ ($n$ 為變數數量)。",
+        aiPrompt: "說明真值表列數的算法。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "$2^3 = 8$", next: "q14", isCorrect: true },
+            { text: "其他", next: "q14_help", log: "救援失敗" }
+        ]
+    },
+    "q15": {
+        tag: "SSOP轉換：Minterm",
+        text: "積項 $\\bar{A}BC$ 對應的 Minterm 編號 $m_i$ 為何？",
+        options: [
+            { text: "$m_3$", next: "q16", isCorrect: true },
+            { text: "$m_1$", next: "q15_help", log: "Q15錯：二進位 $011$ 等於十進位 $3$" },
+            { text: "$m_2$", next: "q15_help", log: "Q15錯" },
+            { text: "$m_0$", next: "q15_help", log: "Q15錯" }
+        ]
+    },
+    "q15_help": {
+        tag: "救援：Minterm 編號",
+        text: "【提示】將輸入轉為二進位，$011_2 = 3_{10}$，故為 $m_3$。",
+        aiPrompt: "說明積項與 Minterm 編號的轉換。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "$m_3$", next: "q15", isCorrect: true },
+            { text: "其他", next: "q15_help", log: "救援失敗" }
+        ]
+    },
+    "q16": {
+        tag: "SSOP觀念：Sigma 符號",
+        text: "函數 $F = \\Sigma(1, 3)$ 代表什麼意思？",
+        options: [
+            { text: "$m_1 + m_3$", next: "q17", isCorrect: true },
+            { text: "$m_1 \\cdot m_3$", next: "q16_help", log: "Q16錯：Sigma 是相加(OR)" },
+            { text: "$m_1$", next: "q16_help", log: "Q16錯" },
+            { text: "$m_3$", next: "q16_help", log: "Q16錯" }
+        ]
+    },
+    "q16_help": {
+        tag: "救援：Sigma 符號",
+        text: "【提示】$\\Sigma$ (Sigma) 代表 Summation，即邏輯「和」(OR)。",
+        aiPrompt: "介紹布林代數中簡化寫法 Sigma 的含義。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "$m_1 + m_3$", next: "q16", isCorrect: true },
+            { text: "其他", next: "q16_help", log: "救援失敗" }
+        ]
+    },
+    "q17": {
+        tag: "SSOP實作：真值表轉式",
+        text: "若真值表中只有第二列 (組合 010) 為 1，SSOP 式為何？",
+        options: [
+            { text: "$\\bar{A}B\\bar{C}$", next: "q18", isCorrect: true },
+            { text: "$\\bar{A}BC$", next: "q17_help", log: "Q17錯：010 對應 $\\bar{A}B\\bar{C}$" },
+            { text: "$ABC$", next: "q17_help", log: "Q17錯" },
+            { text: "$m_2$", next: "q17_help", log: "Q17錯" }
+        ]
+    },
+    "q17_help": {
+        tag: "救援：真值表對應",
+        text: "【提示】組合 010 代表 $A=0, B=1, C=0$，即 $\\bar{A}B\\bar{C}$。",
+        aiPrompt: "複習從真值表的一行數值轉換為布林函數。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "$\\bar{A}B\\bar{C}$", next: "q17", isCorrect: true },
+            { text: "其他", next: "q17_help", log: "救援失敗" }
+        ]
+    },
+    "q18": {
+        tag: "SSOP觀念：判斷",
+        text: "函數 $F = A+B$ 是標準 SOP 嗎？",
+        options: [
+            { text: "不是", next: "q19", isCorrect: true },
+            { text: "是", next: "q18_help", log: "Q18錯：變數不完整" },
+            { text: "不一定", next: "q18_help", log: "Q18錯" },
+            { text: "看輸入數量", next: "q18_help", log: "Q18錯" }
+        ]
+    },
+    "q18_help": {
+        tag: "救援：標準定義",
+        text: "【提示】若整體系統有 A, B, C 三個變數，此式缺少 C，故非標準。",
+        aiPrompt: "說明變數不全為何不能稱為標準 SOP。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "不是", next: "q18", isCorrect: true },
+            { text: "其他", next: "q18_help", log: "救援失敗" }
+        ]
+    },
+    "q19": {
+        tag: "SSOP運算：分配律回顧",
+        text: "計算 $A(B+C) = ?$，這是什麼定律？",
+        options: [
+            { text: "$AB + AC$ (分配律)", next: "q20", isCorrect: true },
+            { text: "$A + BC$ (結合律)", next: "q19_help", log: "Q19錯" },
+            { text: "$ABC$ (交換律)", next: "q19_help", log: "Q19錯" },
+            { text: "$A(B+C) = A$", next: "q19_help", log: "Q19錯" }
+        ]
+    },
+    "q19_help": {
+        tag: "救援：分配律",
+        text: "【提示】分配律將外面的變數乘進去括號內的每一項。",
+        aiPrompt: "解釋分配律在邏輯運算中的應用。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "$AB + AC$", next: "q19", isCorrect: true },
+            { text: "其他", next: "q19_help", log: "救援失敗" }
+        ]
+    },
+    "q20": {
+        tag: "SSOP綜合：結尾",
+        text: "SSOP 的核心邏輯順序是什麼？",
+        options: [
+            { text: "先乘後加 (AND then OR)", next: "end", isCorrect: true },
+            { text: "先加後乘 (OR then AND)", next: "q20_help", log: "Q20錯：那是 POS" },
+            { text: "隨便順序", next: "q20_help", log: "Q20錯" },
+            { text: "只做乘法", next: "q20_help", log: "Q20錯" }
+        ]
+    },
+    "q20_help": {
+        tag: "救援：最終總結",
+        text: "【提示】Sum of Products：Sum 是「加」，Products 是「乘」。先乘後加。",
+        aiPrompt: "恭喜學生完成課程，再次確認邏輯運算順序。",
+        aiUrl: "https://gemini.google.com/",
+        options: [
+            { text: "先乘後加", next: "q20", isCorrect: true },
+            { text: "其他", next: "q20_help", log: "救援失敗" }
+        ]
+    }
+};
+// ==========================================
+        // 系統變數與遊戲邏輯
+        // ==========================================
+        let studentName = "";
+        let currentStep = "q1"; 
+        let hp = 30; 
+        let currentStreak = 0; 
+        let diagnosticLogs = [];
+        let sessionCards = []; 
+        let failedQuestions = []; 
+        let startTime = 0;           
+        let totalTime = 0;           
+        let rescueTriggered = 0;     
+        let rescueFails = 0;
+        let aiCopyCount = 0; // 記錄學生累計點選複製 AI 提詞的次數
+        let isTransitioning = false; 
+        
+        let currentPackId = "phase2"; 
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initPackSelector();
+        });
+
+function initPackSelector() {
+    const selector = document.getElementById('pack-selector');
+    if (!selector) return;
+    selector.innerHTML = '';
+    
+    // 遍歷 cardPacks
+    Object.keys(cardPacks).forEach(key => {
+        // 增加一個判斷，確保卡包內有卡片
+        if (cardPacks[key] && cardPacks[key].cards) {
+            const div = document.createElement('div');
+            div.className = `pack-option ${key === currentPackId ? 'active' : ''}`;
+            div.innerText = cardPacks[key].name;
+            
+            // 綁定點擊事件
+            div.onclick = function() {
+                selectPack(key, this);
+            };
+            selector.appendChild(div);
+        }
+    });
+}
+
+        function selectPack(packId, el) {
+            currentPackId = packId;
+            document.querySelectorAll('.pack-option').forEach(opt => opt.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function saveToCollection(cardObj) {
+            let storageKey = "gachaCollection_" + studentName;
+            let pastCollection = JSON.parse(localStorage.getItem(storageKey)) || [];
+            let existingCard = pastCollection.find(c => c.id === cardObj.id);
+            if(existingCard) { existingCard.count += 1; } 
+            else { pastCollection.push({ ...cardObj, count: 1 }); }
+            localStorage.setItem(storageKey, JSON.stringify(pastCollection));
+        }
+
+        function openCollection() {
+            let inputName = document.getElementById('student-name').value.replace(/\s+/g, '');
+            if(!inputName) { alert("請先輸入姓名！"); return; }
+            
+            let storageKey = "gachaCollection_" + inputName;
+            let pastCollection = JSON.parse(localStorage.getItem(storageKey)) || [];
+            
+            let totalUnique = 0;
+            let totalCards = 0;
+            
+            let contentArea = document.getElementById('collection-content');
+            contentArea.innerHTML = "";
+            
+            Object.keys(cardPacks).forEach(packKey => {
+                const pack = cardPacks[packKey];
+                let packNormalPool = pack.cards.filter(c => c.chance > 0);
+                if (packNormalPool.length === 0) return;
+
+                totalCards += packNormalPool.length;
+                
+                let packUnique = packNormalPool.filter(mc => pastCollection.some(pc => pc.id === mc.id)).length;
+                totalUnique += packUnique;
+                
+                contentArea.innerHTML += `<div class="pack-section-title">${pack.name} (${packUnique}/${packNormalPool.length})</div>`;
+                
+                let gridHtml = `<div class="card-grid">`;
+                
+                pack.cards.forEach(masterCard => {
+                    let ownedCard = pastCollection.find(c => c.id === masterCard.id);
+                    //if (masterCard.chance === 0 && !ownedCard) return; 
+
+                    if (ownedCard) {
+                        let synthHtml = "";
+                        if (masterCard.synthTarget && ownedCard.count >= 5) {
+                            let btnClass = masterCard.rarity === "SR" ? "btn-synth btn-synth-sr" : "btn-synth";
+                            let btnIcon = masterCard.rarity === "SR" ? "🔥" : "✨";
+                            synthHtml = `<button class="${btnClass}" onclick="synthesizeCard('${masterCard.id}', '${masterCard.synthTarget}')">${btnIcon} 5合1 覺醒</button>`;
+                        }
+
+                        gridHtml += `
+                            <div class="mini-card">
+                                <div class="count">x${ownedCard.count}</div>
+                                <img src="${masterCard.image}" alt="${masterCard.name}">
+                                <div class="name">${masterCard.name}</div>
+                                ${synthHtml}
+                            </div>`;
+                    // === 找到 openCollection 裡的 else 區塊並修改成這樣 ===
+                    } else {
+                        // 🔒 修正：未解鎖的卡片不再直接「劇透」圖片，改為神祕剪影並顯示卡名
+                        gridHtml += `
+                            <div class="mini-card unowned">
+                                <div style="width: 100%; aspect-ratio: 1/1; background: #1a1a2e; border-radius: 5px; margin-bottom: 10px; display: flex; justify-content: center; align-items: center; color: #7f8c8d; font-size: 32px; font-weight: bold; border: 1px dashed #34495e;">?</div>
+                                <div class="name" style="color: #5d6d7e;">${masterCard.name}</div>
+                                <div style="font-size: 11px; color: #e74c3c; margin-top: 4px;">🔒 尚未獲得</div>
+                            </div>`;
+                    }
+                });
+                gridHtml += `</div>`;
+                contentArea.innerHTML += gridHtml;
+            });
+
+            document.getElementById('collection-title').innerText = `🏆 ${inputName} 的圖鑑 (${totalUnique} / ${totalCards})`;
+            document.getElementById('collection-modal').style.display = "flex";
+        }
+
+        function synthesizeCard(materialId, targetSpId) {
+            let inputName = document.getElementById('student-name').value.replace(/\s+/g, '');
+            let storageKey = "gachaCollection_" + inputName;
+            let pastCollection = JSON.parse(localStorage.getItem(storageKey)) || [];
+
+            let materialIndex = pastCollection.findIndex(c => c.id === materialId);
+            if (materialIndex > -1 && pastCollection[materialIndex].count >= 5) {
+                
+                let spMaster = null;
+                for (let packKey in cardPacks) {
+                    let found = cardPacks[packKey].cards.find(c => c.id === targetSpId);
+                    if (found) { spMaster = found; break; }
+                }
+                if (!spMaster) return;
+
+                if (spMaster.pblTask && spMaster.unlockCode) {
+                    let userInput = prompt(`🛑 傳說覺醒任務觸發！🛑\n\n${spMaster.pblTask}\n\n(任務完成後，請向老師索取通關密碼，並輸入於下方：)`);
+                    
+                    if (userInput === null) return; 
+                    else if (userInput.trim() !== spMaster.unlockCode) {
+                        alert("❌ 密碼錯誤！請確認你已經確實完成任務，並向老師取得正確密碼！");
+                        playSound('wrong');
+                        return; 
+                    }
+                }
+
+                pastCollection[materialIndex].count -= 5;
+                
+                let spCardIndex = pastCollection.findIndex(c => c.id === targetSpId);
+                if (spCardIndex > -1) { pastCollection[spCardIndex].count += 1; } 
+                else { pastCollection.push({ ...spMaster, count: 1 }); }
+                
+                localStorage.setItem(storageKey, JSON.stringify(pastCollection));
+                closeCollection();
+                showSynthesisAnimation(spMaster);
+            }
+        }
+
+        function showSynthesisAnimation(spCard) {
+            playSound('synth'); 
+            const overlay = document.getElementById('gacha-overlay');
+            const cardObj = document.getElementById('revealed-card');
+            
+            document.getElementById('pre-draw-btn').style.display = 'none';
+            document.getElementById('gacha-title').innerText = "✨ 碎片融合！傳說覺醒！ ✨";
+            
+            cardObj.className = "gacha-card card-SP"; 
+            document.getElementById('card-image').src = spCard.image; 
+            document.getElementById('card-image').style.display = 'block'; 
+            document.getElementById('card-name').innerText = spCard.name;
+            cardObj.style.display = 'flex';
+            
+            const postBtn = document.getElementById('post-draw-btn');
+            postBtn.innerText = "收下隱藏神卡";
+            postBtn.style.display = 'block';
+            postBtn.onclick = function() {
+                cardObj.style.transform = "scale(0)"; 
+                setTimeout(() => {
+                    overlay.style.display = "none";
+                    postBtn.innerText = "收下神卡並繼續";
+                    postBtn.onclick = closeGacha; 
+                    openCollection(); 
+                }, 300);
+            };
+            overlay.style.display = "flex";
+            setTimeout(() => { cardObj.style.transform = "scale(1)"; }, 100);
+        }
+
+        function closeCollection() { document.getElementById('collection-modal').style.display = "none"; }
+
+        function startGame() {
+            studentName = document.getElementById('student-name').value.replace(/\s+/g, '');
+            if (!studentName) { alert("請先輸入姓名喔！"); return; }
+            startTime = Date.now();
+            initAudio(); 
+            document.getElementById('student-setup').style.display = 'none';
+            document.getElementById('game-area').style.display = 'block';
+            updateStatus();
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            isTransitioning = false; 
+           // 💡 強制結束檢查：不管當前節點名稱為何，只要查不到資料就跳出
+    if (currentStep === "end" || !quizData[currentStep]) {
+        finishGame();
+        return;
+    }
+
+    const q = quizData[currentStep];
+            
+            if(!q) { alert("題目載入錯誤！請檢查 quizData 設定。"); return; }
+
+            document.getElementById('q-tag').innerText = q.tag;
+            document.getElementById('q-text').innerHTML = q.text;
+
+            if (q.tag.includes("救援") || q.tag.includes("提示")) {
+                document.getElementById('q-tag').style.background = "#8e44ad"; 
+                document.body.classList.add('rescue-mode'); 
+            } else {
+                document.body.classList.remove('rescue-mode'); 
+                if (q.tag.includes("流行") || q.tag.includes("放鬆") || q.tag.includes("時間") || q.tag.includes("娛樂") || q.tag.includes("日劇") || q.tag.includes("校園")) {
+                    document.getElementById('q-tag').style.background = "#27ae60"; 
+                } else {
+                    document.getElementById('q-tag').style.background = "#e74c3c"; 
+                }
+            }
+
+            // === 🚨 修正後的 AI 提示箱與一鍵跳轉區塊 ===
+            const oldAiBox = document.getElementById('ai-assistant-box');
+            if (oldAiBox) oldAiBox.remove();
+
+            if (q.aiPrompt) {
+                const aiBox = document.createElement('div');
+                aiBox.id = 'ai-assistant-box';
+                aiBox.style = "background: #16213e; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px dashed #3498db; text-align: left;";
+                
+                let safeUrl = q.aiUrl || "https://gemini.google.com/";
+                
+                // 修正點 1：移除了行內 onclick，改由下方的事件監聽器統一、乾淨地處理
+                aiBox.innerHTML = `
+                    <div style="color: #3498db; font-weight: bold; font-size: 14px; margin-bottom: 8px;">🤖 AI 戰術教練線上應援：</div>
+                    <div style="font-size: 13px; color: #cbd5e1; background: #1a1a2e; padding: 10px; border-radius: 5px; max-height: 80px; overflow-y: auto; margin-bottom: 10px; border: 1px solid #2c3e50;">${q.aiPrompt}</div>
+                    <button class="btn" style="background: #e67e22; box-shadow: 0 4px #b35d10; padding: 10px; font-size: 15px; margin-bottom: 0;" id="ai-action-btn">
+                        📋 複製戰術秘笈並向 Gemini 請教外掛
+                    </button>
+                    <div id="ai-timer-msg" style="color: #e74c3c; font-size: 13px; font-weight: bold; margin-top: 8px; text-align: center; display: none;"></div>
+                `;
+                document.getElementById('game-area').insertBefore(aiBox, document.getElementById('options-area'));
+
+// === 找到 renderQuestion 裡的事件監聽器，100% 完美替換為這段 ===
+                aiBox.querySelector('#ai-action-btn').addEventListener('click', function(e) {
+                    // 🛡️ 防禦連點：如果按鈕已經被點過，直接攔截，絕不允許二度觸發計時器！
+                    if (this.classList.contains('is-active')) return;
+                    this.classList.add('is-active');
+
+                    // 1. 執行複製提詞
+                    handleAiAssist(q.aiPrompt, safeUrl);
+
+                    // 2. 凍結作答選項，啟動 30 秒冷卻
+                    const optionsArea = document.getElementById('options-area');
+                    const originalButtons = optionsArea.querySelectorAll('button');
+                    originalButtons.forEach(b => b.disabled = true);
+                    
+                    this.disabled = true; // 鎖死 AI 按鈕
+                    this.style.background = "#7f8c8d";
+                    this.style.boxShadow = "none";
+
+                    let timeLeft = 30;
+                    const timerMsg = document.getElementById('ai-timer-msg');
+                    timerMsg.style.display = "block";
+
+                    const countdown = setInterval(() => {
+                        timerMsg.innerText = `🚨 AI 教練正在傳授破解戰術... 請研讀上方提示，${timeLeft} 秒後解鎖作答按鈕！`;
+                        timeLeft--;
+
+                        if (timeLeft < 0) {
+                            clearInterval(countdown);
+                            timerMsg.style.color = "#2ecc71";
+                            timerMsg.innerText = "✅ 戰術解讀完成！作答通道已解鎖！";
+                            originalButtons.forEach(b => b.disabled = false); // 解鎖作答
+                            
+                            // 💡 終極修正：在此處（解鎖的瞬間）才無條件幫學生的有效次數實質「穩穩加上 1 次」！
+                            // 這樣就算學生連續點擊或用了護盾，次數也絕對 100% 跟畫面的倒數對齊，再也不會遺漏！
+                            aiCopyCount++; 
+                        }
+                    }, 1000);
+                });
+            } else {
+                window.aiTimerQualified = false;
+            }
+
+            const optionsArea = document.getElementById('options-area');
+            optionsArea.innerHTML = ""; 
+
+            let shuffledOptions = [...q.options];
+            shuffleArray(shuffledOptions);
+            const labels = ["A", "B", "C", "D"];
+
+            shuffledOptions.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn';
+                let cleanText = opt.text.replace(/^[A-D]\.\s*/, "");
+                btn.innerHTML = `${labels[index]}. ${cleanText}`;
+                btn.onclick = () => handleAnswer(opt);
+                optionsArea.appendChild(btn);
+            });
+
+            if (window.MathJax) {
+                MathJax.typesetPromise([document.getElementById('game-area')]).catch((err) => console.log(err.message));
+            }
+        }
+
+        function handleAnswer(selectedOption) {
+            if (isTransitioning) return; 
+            isTransitioning = true; 
+            let isRescueQuestion = currentStep.includes("_help"); 
+
+// === 找到 handleAnswer 內的答錯 (if) 分支，修改成這樣 ===
+        if (!selectedOption.isCorrect) {
+            playSound('wrong'); 
+            
+            // 🛡️ 擴充機制：檢查學生圖鑑內是否有【AI 戰術教練卡】可以充當護盾抵扣血
+            let storageKey = "gachaCollection_" + studentName;
+            let pastCollection = JSON.parse(localStorage.getItem(storageKey)) || [];
+            // 指向我們設定的 AI 卡 ID (p2_ai)
+            let aiShieldIndex = pastCollection.findIndex(c => c.id === "p2_ai" && c.count > 0);
+
+            if (aiShieldIndex > -1) {
+                // 扣除一張教練卡，並觸發護盾特效
+                pastCollection[aiShieldIndex].count--;
+                localStorage.setItem(storageKey, JSON.stringify(pastCollection));
+                alert("🛡️ 戰術護盾觸發！消耗 1 張【AI 戰術教練卡】，本次答錯免扣血（HP 保留）！");
+                
+                // 重新渲染畫面的背包庫存顯示
+                let totalOwned = pastCollection.reduce((sum, c) => sum + c.count, 0);
+                document.getElementById('inventory-display').innerText = `🎒 本局卡簿: ${totalOwned} 張`;
+            } else {
+                // 沒有護盾卡，正常扣血
+                hp--; 
+                if(hp < 0) hp = 0; 
+            }
+
+            currentStreak = 0; 
+            updateStatus();
+            if (selectedOption.log) diagnosticLogs.push(selectedOption.log);
+            
+            if (!failedQuestions.includes(currentStep)) {
+                failedQuestions.push(currentStep);
+            }
+
+            if (!isRescueQuestion) { rescueTriggered++; } 
+            else { rescueFails++; }
+
+            currentStep = selectedOption.next;
+            renderQuestion();
+        }
+// === 確保你的 handleAnswer 答對分支是長這樣（還原成最乾淨的換題） ===
+        else {
+            playSound('correct'); 
+            showCorrectSplash();  
+            
+            if (!isRescueQuestion && !failedQuestions.includes(currentStep)) {
+                currentStreak++;
+            }
+
+            // 在 handleAnswer 的 else (答對) 分支內
+setTimeout(() => {
+    let nextStep = selectedOption.next;
+    
+    if (currentStreak >= 2) {
+        currentStreak = 0;
+        currentStep = nextStep; // 這行更新 currentStep
+        prepareGacha(); 
+    } else {
+        currentStep = nextStep; // 這行更新 currentStep
+        // 💡 關鍵：更新後馬上檢查一次
+        if (currentStep === "end") {
+            finishGame();
+        } else {
+            renderQuestion();
+        }
+    }
+    updateStatus();
+}, 800);
+        }
+        }
+
+        function showCorrectSplash() {
+            const splash = document.getElementById('correct-splash');
+            splash.classList.add('show');
+            setTimeout(() => { splash.classList.remove('show'); }, 600);
+        }
+
+        function updateStatus() {
+            let hpText = hp > 10 ? `❤️ x ${hp}` : "❤️".repeat(hp);
+            document.getElementById('hearts').innerText = hpText;
+            document.getElementById('streak-display').innerText = `🔥 連擊: ${currentStreak} / 2`;
+        }
+
+        function prepareGacha() {
+            const overlay = document.getElementById('gacha-overlay');
+            document.getElementById('pre-draw-btn').style.display = 'block';
+            document.getElementById('revealed-card').style.display = 'none';
+            document.getElementById('post-draw-btn').style.display = 'none';
+            overlay.style.display = "flex";
+        }
+
+        function executeDraw() {
+            playSound('draw'); 
+            document.getElementById('pre-draw-btn').style.display = 'none';
+            document.getElementById('gacha-title').innerText = "🎉 戰利品揭曉 🎉";
+            drawCard(); 
+        }
+
+        function drawCard() {
+            const cardObj = document.getElementById('revealed-card');
+            
+            if (!cardPacks[currentPackId] || cardPacks[currentPackId].cards.length === 0) {
+                alert("⚠️ 目前選擇的卡包尚未準備好，系統自動切換為第二階段！");
+                currentPackId = "phase2";
+            }
+            
+            let currentPool = cardPacks[currentPackId].cards;
+            let drawablePool = currentPool.filter(c => c.chance > 0);
+            
+            let randomNum = Math.random() * 100;
+            let currentLimit = 0;
+            let resultCard = drawablePool[drawablePool.length - 1]; 
+            for (let i = 0; i < drawablePool.length; i++) {
+                currentLimit += drawablePool[i].chance;
+                if (randomNum <= currentLimit) { resultCard = drawablePool[i]; break; }
+            }
+
+            cardObj.className = "gacha-card"; 
+            cardObj.classList.add(`card-${resultCard.rarity}`);
+            document.getElementById('card-image').src = resultCard.image; 
+            document.getElementById('card-image').style.display = 'block'; 
+            document.getElementById('card-name').innerText = resultCard.name;
+            
+            cardObj.style.display = 'flex';
+            document.getElementById('post-draw-btn').style.display = 'block';
+            setTimeout(() => { cardObj.style.transform = "scale(1)"; }, 100);
+
+            sessionCards.push(resultCard.name);
+            saveToCollection(resultCard); 
+            document.getElementById('inventory-display').innerText = `🎒 本局已抽: ${sessionCards.length} 張`;
+        }
+
+        function closeGacha() {
+            const overlay = document.getElementById('gacha-overlay');
+            const cardObj = document.getElementById('revealed-card');
+            cardObj.style.transform = "scale(0)"; 
+            setTimeout(() => {
+                overlay.style.display = "none";
+                renderQuestion(); 
+            }, 300);
+        }
+
+        function finishGame() {
+	// 💡 修正：在遊戲結束時，根據行為進行隱藏特規卡片發放
+            let storageKey = "gachaCollection_" + studentName;
+            let currentCollection = JSON.parse(localStorage.getItem(storageKey)) || [];
+
+// 在 finishGame 函數中找到發放 p2_god 的地方，改為這樣：
+// 💡 修改：移除 !hasGodCard 檢查，改為直接累加
+if (hp === 30 && failedQuestions.length === 0) {
+    // 全域搜尋所有卡包找到 p2_god
+    let godCardMaster = null;
+    for (let key in cardPacks) {
+        let found = cardPacks[key].cards.find(c => c.id === "p1_god");
+        if (found) { godCardMaster = found; break; }
+    }
+    
+    if (godCardMaster) {
+        let existingGodCard = currentCollection.find(c => c.id === "p1_god");
+        if (existingGodCard) {
+            existingGodCard.count += 1; // 如果已經有了，就 +1
+            alert("🏆 完美通關！【頂級神人】神卡數量已累積 +1！");
+        } else {
+            currentCollection.push({ ...godCardMaster, count: 1 }); // 第一次獲得
+            alert("🏆 恭喜你達成完美零誤差通關！【頂級神人】專屬榮譽卡已存入你的圖鑑！");
+        }
+    }
+}
+
+// 🤖 檢查有效 AI 沉澱求助次數是否達 3 次以上
+if (aiCopyCount >= 3) {
+    let aiCard = currentCollection.find(c => c.id === "p2_ai");
+    if (aiCard) {
+        aiCard.count++;
+    } else {
+        // 從目前的 pack 找尋 AI 卡範本
+        let aiCardMaster = cardPacks[currentPackId].cards.find(c => c.id === "p2_ai");
+        if (aiCardMaster) {
+            currentCollection.push({ ...aiCardMaster, count: 1 });
+        }
+    }
+    alert("🤖 戰術執行到位！你成功透過 AI 進行了 3 次深度沉澱，獲得【AI】Gemini 戰術教練卡！");
+}
+
+// 關鍵：這行一定要在 alert 之後執行，確保資料已更新
+localStorage.setItem(storageKey, JSON.stringify(currentCollection));
+            document.getElementById('game-area').style.display = 'none';
+            document.getElementById('result-area').style.display = 'block';
+
+            totalTime = Math.round((Date.now() - startTime) / 1000);
+
+            let reportArea = document.getElementById('log-report');
+            let logText = diagnosticLogs.length === 0 ? "🌟 完美通關，基礎極度扎實！" : "⚠️ 盲點診斷 (請老師留意)：\n" + diagnosticLogs.join("\n");
+            
+            // 報告文字區顯示求助 AI 的次數
+            let finalScoreText = `血量剩餘：${hp}\n🕒 耗時：${totalTime} 秒\n🤖 求助 AI 次數：${aiCopyCount} 次\n🏀 本局共獲得 ${sessionCards.length} 張卡片\n\n`;
+            reportArea.innerText = finalScoreText + logText;
+
+            let itemsText = sessionCards.length > 0 ? sessionCards.join(",") : "無";
+
+            // 🚨 修正：完美對接原版 GAS 的 doPost 欄位數量(9個參數)與順序
+            sendDataToSheet(
+                studentName, 
+                hp, 
+                totalTime, 
+                rescueTriggered, 
+                rescueFails, 
+                diagnosticLogs.length, 
+                `[AI求助:${aiCopyCount}次] | ` + diagnosticLogs.join(" | "), // 💡 聰明做法：把次數塞在錯誤詳細裡，不佔用獨立欄位
+                itemsText
+	, "數位邏輯_線上期末"
+            );
+        }
+        
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbwWI4kB2vJSKNgsxHcOo4V-JAUelsk5zT3jolOJguY2tW1RBhsaNwaj5nMHFvZIykmPVQ/exec';
+        
+        // 🚨 修正：精準還原成你原版 GAS 的 9 個參數定義，第 10 個由內部附加發送
+// 💡 在 finishGame() 呼叫 sendDataToSheet 時，加入您的單元名稱
+// 例如：sendDataToSheet(..., "數位邏輯_第1章"); 
+
+function sendDataToSheet(name, hp, time, rescueT, rescueF, errorCount, errorDetails, cards, unitName) {
+    if(!scriptURL) return;
+    let formData = new URLSearchParams();
+    formData.append('name', name);
+    formData.append('hp', hp);
+    formData.append('time', time);
+    formData.append('rescueTriggered', rescueT);
+    formData.append('rescueFails', rescueF); 
+    formData.append('errorCount', errorCount);
+    formData.append('errorDetails', errorDetails);
+    formData.append('cards', cards);
+    formData.append('unitName', unitName); // 💡 新增這一行
+    
+    let storageKey = "gachaCollection_" + name;
+    let fullCollection = localStorage.getItem(storageKey) || "[]";
+    formData.append('fullCollection', fullCollection);
+    
+    fetch(scriptURL, { method: 'POST', body: formData }).catch(e=>console.log(e));
+}
+        async function syncCloudData() {
+            let inputName = document.getElementById('student-name').value.replace(/\s+/g, '');
+            if(!inputName) { alert("⚠️ 請先輸入您的姓名，才能尋找雲端存檔喔！"); return; }
+            if(!scriptURL) { alert("⚠️ 尚未設定 Google Sheet 網址，無法同步！"); return; }
+
+            let syncBtn = document.getElementById('btn-sync');
+            let originalText = syncBtn.innerText;
+            syncBtn.innerText = "⏳ 雲端同步中，請稍候...";
+            syncBtn.disabled = true;
+
+            try {
+                let fetchUrl = scriptURL + "?name=" + encodeURIComponent(inputName) + "&t=" + new Date().getTime();
+                let response = await fetch(fetchUrl, { method: "GET" });
+                let result = await response.json();
+
+                if(result.status === "success") {
+                    let cloudDataRaw = result.data;
+                    let cloudData = [];
+                    if (typeof cloudDataRaw === 'string') {
+                        cloudData = JSON.parse(cloudDataRaw);
+                    } else {
+                        cloudData = cloudDataRaw;
+                    }
+                    
+                    let storageKey = "gachaCollection_" + inputName;
+                    let localData = JSON.parse(localStorage.getItem(storageKey)) || [];
+
+                    cloudData.forEach(cloudCard => {
+                        let existing = localData.find(c => c.id === cloudCard.id);
+                        if (existing) {
+                            existing.count = Math.max(existing.count, cloudCard.count); 
+                        } else {
+                            localData.push(cloudCard);
+                        }
+                    });
+
+                    localStorage.setItem(storageKey, JSON.stringify(localData));
+                    alert("✅ 雲端同步成功！已為您載入最新圖鑑進度！\n(系統已自動比對並保留您的最高進度)");
+                } else {
+                    alert("🆕 找不到您的雲端存檔。\n如果您是第一次玩，這是正常的，系統將為您建立全新圖鑑！");
+                }
+            } catch(e) {
+                alert("❌ 同步失敗，請檢查網路連線或稍後再試。");
+                console.error(e);
+            } finally {
+                syncBtn.innerText = originalText;
+                syncBtn.disabled = false;
+            }
+        }
+
+// === 修正後最底下的 handleAiAssist 函式 (100% 不重複加分且不破壞生命週期) ===
+        function handleAiAssist(promptText, targetUrl) {
+            // 💡 修正點：直接接收純文字，徹底根除 Base64 解碼崩潰漏洞
+            alert("📋 AI 提詞複製成功！\n接下來會自動開啟 Gemini，請直接在對話框「貼上 (Ctrl+V)」送出即可！");
+            
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(promptText).then(() => {
+                    window.open(targetUrl, '_blank');
+                }).catch(err => {
+                    window.open(targetUrl, '_blank');
+                });
+            } else {
+                window.open(targetUrl, '_blank');
+            }
+        }
+    </script>
+</body>
+</html>
